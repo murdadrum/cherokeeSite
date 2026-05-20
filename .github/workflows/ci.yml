@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  quality:
+    name: Lint, Type Check, Unit Tests, Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test -- --ci --coverage
+
+      - name: Build
+        run: npm run build
+        env:
+          MONDAY_USE_MOCK: 'true'
+          MONDAY_API_TOKEN: stub
+          MONDAY_NEWS_BOARD_ID: '1111111'
+          MONDAY_EVENTS_BOARD_ID: '2222222'
+          MONDAY_ALERTS_BOARD_ID: '3333333'
+          MONDAY_WEBHOOK_SECRET: stub_secret
+          REDIS_ENABLED: 'false'
+          UPSTASH_REDIS_REST_URL: https://stub.upstash.io
+          UPSTASH_REDIS_REST_TOKEN: stub_token
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage/
+          retention-days: 7
